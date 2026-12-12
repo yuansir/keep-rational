@@ -1,4 +1,4 @@
-import data from './catalogue.json';
+import data from './catalogue.json' with { type: 'json' };
 import type { Album, AlbumCategory, CuratedPlaylist, Track } from '../types';
 
 export const albums: Album[] = data.albums as Album[];

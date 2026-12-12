@@ -1,5 +1,5 @@
 import type { Track } from '../types';
-import index from '../data/lyrics-index.json';
+import index from '../data/lyrics-index.json' with { type: 'json' };
 
 const LRCLIB = 'https://lrclib.net';
 const client = 'Keep-Rational/1.0 (Li Zhi listening room)';

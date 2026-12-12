@@ -16,7 +16,7 @@ import { AlbumGrid, albumHref } from './AlbumGrid';
 import { Artwork } from './Artwork';
 import { Icon } from './Icon';
 
-export function ListeningRoom() {
+export function ListeningRoom({openDeck}:{openDeck:()=>void}) {
   const { playerState, playTrack, togglePlay } = usePlayer();
   const current = playerState.currentTrack;
   const featuredPlaying = current?.albumName === featured.name;
@@ -63,6 +63,7 @@ export function ListeningRoom() {
               {featured.linerNote || '从《大象》到《热河》，在南京的夜色里按曲序听完这张唱片。'}
             </p>
             <div className="hero-actions">
+              <button className="text-link" onClick={openDeck}><Icon name="disc" />进入唱机</button>
               <button
                 className="primary-button"
                 onClick={() => (featuredPlaying

@@ -46,6 +46,7 @@ export function useAudioPlayer() {
   const loadedTrackId = useRef<string | null>(null);
   const source = useRef({ urls: [] as string[], index: 0 });
   const pendingPosition = useRef(0);
+  const pendingFraction = useRef<number | undefined>(undefined);
   const wantsPlayback = useRef(false);
   const watchdog = useRef<number | undefined>(undefined);
   const lastSavedAt = useRef(0);
@@ -66,6 +67,14 @@ export function useAudioPlayer() {
     if (track.current) savePlaybackHistory(track.current.id, position.current);
   }, []);
 
+  // The deck can hold the start of a track until the stylus has landed.
+  // No deck, no delay. A new transport action invalidates the previous hold.
+  const cueHandler = useRef<((track: Track) => Promise<void> | undefined) | null>(null);
+  const pendingCue = useRef<Promise<void> | undefined>(undefined);
+  const setCueHandler = useCallback((handler: typeof cueHandler.current) => {
+    cueHandler.current = handler;
+  }, []);
+
   const clearWatchdog = useCallback(() => {
     window.clearTimeout(watchdog.current);
     watchdog.current = undefined;
@@ -81,7 +90,23 @@ export function useAudioPlayer() {
       clearWatchdog();
       update({ error: '播放未能开始，请再试一次。', isPlaying: false, isLoading: false });
     });
+    // Prime in the original tap, retaining the browser's user activation.
+    if (pendingCue.current) audio.pause();
   }, [clearWatchdog, update]);
+
+  const prepareCue = useCallback((next: Track) => {
+    const pending = cueHandler.current?.(next);
+    pendingCue.current = pending;
+    if (!pending) return;
+    void pending.then(() => {
+      if (pendingCue.current !== pending) return;
+      pendingCue.current = undefined;
+      const audio = audioRef.current;
+      if (audio && wantsPlayback.current && track.current === next) {
+        requestPlayback(audio);
+      }
+    });
+  }, [requestPlayback]);
 
   const loadSource = useCallback((audio: HTMLAudioElement) => {
     const url = source.current.urls[source.current.index];
@@ -91,7 +116,7 @@ export function useAudioPlayer() {
     if (wantsPlayback.current) requestPlayback(audio);
   }, [requestPlayback]);
 
-  const startTrack = useCallback((next: Track, restart = false) => {
+  const startTrack = useCallback((next: Track, restart = false, at?: number, fraction?: number) => {
     const audio = audioRef.current;
     if (!audio) return;
     clearWatchdog();
@@ -100,7 +125,9 @@ export function useAudioPlayer() {
     loadedTrackId.current = next.id;
     wantsPlayback.current = true;
     source.current = { urls: mediaSources(next.url), index: 0 };
-    pendingPosition.current = restart ? 0 : getPlaybackHistory(next.id);
+    pendingFraction.current = fraction;
+    pendingPosition.current = at ?? (restart ? 0 : getPlaybackHistory(next.id));
+    prepareCue(next);
     position.current = pendingPosition.current;
     lastSavedAt.current = performance.now();
     update({
@@ -115,7 +142,7 @@ export function useAudioPlayer() {
       });
     }
     loadSource(audio);
-  }, [clearWatchdog, loadSource, persistPosition, update]);
+  }, [clearWatchdog, loadSource, persistPosition, prepareCue, update]);
 
   const play = useCallback(() => {
     const audio = audioRef.current;
@@ -127,11 +154,13 @@ export function useAudioPlayer() {
     }
     if (audio.ended) audio.currentTime = 0;
     wantsPlayback.current = true;
-    update({ error: null, isLoading: audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA });
+    prepareCue(current);
+    update({ error: null, isLoading: !!pendingCue.current || audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA });
     requestPlayback(audio);
-  }, [requestPlayback, startTrack, update]);
+  }, [prepareCue, requestPlayback, startTrack, update]);
 
   const pause = useCallback(() => {
+    pendingCue.current = undefined;
     wantsPlayback.current = false;
     clearWatchdog();
     audioRef.current?.pause();
@@ -153,7 +182,7 @@ export function useAudioPlayer() {
     persistPosition();
   }, [persistPosition, update]);
 
-  const playTrack = useCallback((next: Track, playlist?: Track[], options?: { restart?: boolean }) => {
+  const playTrack = useCallback((next: Track, playlist?: Track[], options?: { restart?: boolean; at?: number; fraction?: number }) => {
     const state = queue.current;
     const original = playlist?.length ? playlist : state.originalTracks;
     const nextOriginal = original.some((item) => item.id === next.id) ? original : [next];
@@ -164,8 +193,28 @@ export function useAudioPlayer() {
       ...state, tracks: order, originalTracks: nextOriginal,
       currentIndex: order.findIndex((item) => item.id === next.id),
     });
-    startTrack(next, options?.restart);
+    startTrack(next, options?.restart, options?.at, options?.fraction);
   }, [commitQueue, startTrack]);
+
+  // A comparison replaces just this slot. Preserve both the shuffled order
+  // and the original order so that toggling shuffle still makes sense.
+  const swapRecording = useCallback((next: Track, at = 0) => {
+    const state = queue.current;
+    const current = track.current;
+    if (!current) return;
+    const swap = (item: Track) => item.id === current.id ? next : item.id === next.id ? current : item;
+    commitQueue({ ...state, tracks: state.tracks.map(swap), originalTracks: state.originalTracks.map(swap) });
+    startTrack(next, true, at);
+  }, [commitQueue, startTrack]);
+
+  const stop = useCallback(() => {
+    pause();
+    if (audioRef.current?.readyState) audioRef.current.currentTime = 0;
+    pendingFraction.current = undefined;
+    position.current = pendingPosition.current = 0;
+    persistPosition();
+    update({ currentTime: 0, error: null });
+  }, [pause, persistPosition, update]);
 
   const move = useCallback((offset: number, auto = false) => {
     const state = queue.current;
@@ -243,6 +292,7 @@ export function useAudioPlayer() {
         loadSource(audio);
       } else {
         wantsPlayback.current = false;
+        pendingCue.current = undefined;
         loadedTrackId.current = null;
         audio.pause();
         update({ error: '音源暂时不可用，请重试或换一首。', isPlaying: false, isLoading: false });
@@ -267,7 +317,12 @@ export function useAudioPlayer() {
     function metadata() {
       const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
       const resume = pendingPosition.current;
-      if (resume > 0 && resume < duration - 2) audio.currentTime = resume;
+      // Convert the needle position using this stream's actual duration.
+      // A deliberate drop near the run-out must not trigger history's restart rule.
+      if (pendingFraction.current !== undefined && duration > 0) {
+        audio.currentTime = Math.max(0, Math.min(duration - 0.15, duration * pendingFraction.current));
+        pendingFraction.current = undefined;
+      } else if (resume > 0 && resume < duration - 2) audio.currentTime = resume;
       pendingPosition.current = 0;
       position.current = audio.currentTime;
       update({ duration, currentTime: position.current });
@@ -275,6 +330,7 @@ export function useAudioPlayer() {
 
     function canPlay() {
       clearWatchdog();
+      if (pendingCue.current) return;
       update({ isLoading: false });
     }
 
@@ -285,13 +341,14 @@ export function useAudioPlayer() {
     }
 
     function playing() {
+      if (pendingCue.current || audio.paused) return;
       clearWatchdog();
       update({ isPlaying: true, isLoading: false, error: null });
       if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
     }
 
     function paused() {
-      if (!audio.paused || audio.ended) return;
+      if (!audio.paused || audio.ended || pendingCue.current) return;
       if (audio.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
         wantsPlayback.current = false;
         clearWatchdog();
@@ -310,7 +367,8 @@ export function useAudioPlayer() {
 
     const events = {
       timeupdate: updateTime, loadedmetadata: metadata, durationchange: () => {
-        if (Number.isFinite(audio.duration)) update({ duration: audio.duration });
+        if (pendingFraction.current !== undefined && Number.isFinite(audio.duration) && audio.duration > 0) metadata();
+        else if (Number.isFinite(audio.duration)) update({ duration: audio.duration });
       },
       loadstart: armWatchdog, canplay: canPlay, waiting, playing, pause: paused, ended, error: recoverSource,
     };
@@ -353,6 +411,7 @@ export function useAudioPlayer() {
 
   return {
     playerState, queueState, getAudioTime, togglePlay, seek, setVolume, toggleMute,
+    setCueHandler, stop, pause, play, swapRecording,
     playTrack, playNext, playPrevious, toggleShuffle, cycleRepeatMode,
   };
 }
