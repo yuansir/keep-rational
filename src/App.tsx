@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PlayerProvider, usePlayer } from './contexts/PlayerContext';
 import { Header } from './components/Header';
+import { Deck } from './deck/Deck';
 import { ListeningRoom } from './components/ListeningRoom';
 import { AlbumLibrary } from './components/AlbumLibrary';
 import { AlbumDetail } from './components/AlbumDetail';
@@ -12,7 +13,7 @@ import { Icon } from './components/Icon';
 import { getAlbumByName, getTrackById } from './data/catalogue';
 import type { Track } from './types';
 
-type Route =
+export type Route =
   | { kind: 'home' | 'library' | 'favorites' }
   | { kind: 'search'; query: string }
   | { kind: 'album'; name: string; returnHref: string }
@@ -91,6 +92,7 @@ function AppContent() {
   const [route, setRoute] = useState(() => readRoute(location.hash));
   const [search, setSearch] = useState(route.kind === 'search' ? route.query : '');
   const [expanded, setExpanded] = useState<{ origin?: DOMRect; showLyrics: boolean } | null>(null);
+  const [showDeck, setShowDeck] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [dockQueueOpen, setDockQueueOpen] = useState(false);
   const opener = useRef<HTMLButtonElement | null>(null);
   const main = useRef<HTMLElement>(null);
@@ -160,6 +162,14 @@ function AppContent() {
 
   const headerActive = route.kind === 'track' ? 'album' : route.kind;
 
+  if (showDeck && (route.kind !== 'track' && route.kind !== 'album' || album)) {
+    return (
+      <main id="main-content" ref={main} tabIndex={-1}>
+        <Deck route={route} exit={() => setShowDeck(false)} />
+      </main>
+    );
+  }
+
   return (
     <div className={`app ${playerState.currentTrack ? 'has-player' : ''}`}>
       <a
@@ -172,7 +182,10 @@ function AppContent() {
       </a>
       <Header active={headerActive} search={search} onSearchChange={handleSearchChange} favoritesCount={favorites.size} />
       <main id="main-content" ref={main} tabIndex={-1}>
-        {route.kind === 'home' && <ListeningRoom />}
+        {route.kind === 'home' && <ListeningRoom openDeck={()=>{
+          setShowDeck(true);
+          window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+        }}/>}
         {route.kind === 'library' && <AlbumLibrary key="library" />}
         {route.kind === 'search' && <AlbumLibrary key="search" query={route.query} />}
         {route.kind === 'favorites' && <Favorites />}

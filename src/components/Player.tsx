@@ -44,7 +44,7 @@ export function PlaybackControls({ full = false }: { full?: boolean }) {
   );
 }
 
-export function Progress({ compact = false }: { compact?: boolean }) {
+export function Progress({ compact = false, estimate = 0 }: { compact?: boolean; estimate?: number }) {
   const { playerState: { duration, isPlaying }, getAudioTime, seek } = usePlayerState();
   const fallbackTime = usePlayerTime();
   const liveTime = usePlaybackClock(isPlaying, getAudioTime, fallbackTime, true);
@@ -56,7 +56,8 @@ export function Progress({ compact = false }: { compact?: boolean }) {
 
   const displayTime = dragValue !== null ? dragValue : liveTime;
   const value = duration > 0 ? Math.min(displayTime, duration) : 0;
-  const position = duration > 0 ? value / duration : 0;
+  const total = duration || estimate;
+  const position = total > 0 ? Math.min(1, displayTime / total) : 0;
 
   function commitDrag() {
     if (!isPointerDown.current) return;
@@ -108,7 +109,7 @@ export function Progress({ compact = false }: { compact?: boolean }) {
           max={duration || 1}
           step={0.1}
           aria-label="播放进度"
-          aria-valuetext={`${formatTime(displayTime)} / ${formatTime(duration)}`}
+          aria-valuetext={`${formatTime(displayTime)} / ${formatTime(total)}`}
           style={{ '--progress': `${position * 100}%` } as CSSProperties}
           value={value}
           disabled={duration <= 0}
@@ -145,7 +146,7 @@ export function Progress({ compact = false }: { compact?: boolean }) {
       {!compact && (
         <div className="time-labels" aria-hidden="true">
           <span>{formatTime(displayTime)}</span>
-          <span>{formatTime(duration)}</span>
+          <span>{formatTime(total)}</span>
         </div>
       )}
     </div>

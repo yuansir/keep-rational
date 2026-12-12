@@ -671,7 +671,7 @@
 }
 
 /* ---------- 60fps Borderless Floating Lyrics Engine ---------- */
-.immersive-dialog .lyrics-panel {
+:is(.immersive-dialog, .room-lyrics) .lyrics-panel {
   position: relative;
   min-width: 0;
   height: clamp(380px, 68svh, 660px);
@@ -688,7 +688,7 @@
   to { opacity: 1; transform: none; }
 }
 
-.immersive-dialog .lyrics-top {
+:is(.immersive-dialog, .room-lyrics) .lyrics-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -706,12 +706,12 @@
   min-width: 0;
 }
 
-.immersive-dialog .lyrics-top h3 {
+:is(.immersive-dialog, .room-lyrics) .lyrics-top h3 {
   font: 700 18px/1.2 var(--font-title);
   color: var(--pl-ink);
 }
 
-.immersive-dialog .lyrics-mode {
+:is(.immersive-dialog, .room-lyrics) .lyrics-mode {
   padding: 3px 10px;
   border-radius: 999px;
   background: rgba(235, 224, 206, 0.07);
@@ -802,7 +802,7 @@
 }
 
 /* Soft vertical mask fade on scroller */
-.immersive-dialog .lyrics-scroll {
+:is(.immersive-dialog, .room-lyrics) .lyrics-scroll {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -812,21 +812,21 @@
   mask-image: linear-gradient(to bottom, transparent 0%, black 14%, black 84%, transparent 100%);
 }
 
-.immersive-dialog .lyrics-scroll::-webkit-scrollbar {
+:is(.immersive-dialog, .room-lyrics) .lyrics-scroll::-webkit-scrollbar {
   display: none;
 }
 
-.immersive-dialog .lyric-lines {
+:is(.immersive-dialog, .room-lyrics) .lyric-lines {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.immersive-dialog .lyric-synced {
+:is(.immersive-dialog, .room-lyrics) .lyric-synced {
   padding-block: clamp(56px, 14vh, 140px) clamp(140px, 28vh, 260px);
 }
 
-.immersive-dialog .lyrics-empty {
+:is(.immersive-dialog, .room-lyrics) .lyrics-empty {
   min-height: 100%;
   padding: 24px 4px;
   display: flex;
@@ -836,20 +836,20 @@
   gap: 10px;
 }
 
-.immersive-dialog .lyrics-empty > .icon {
+:is(.immersive-dialog, .room-lyrics) .lyrics-empty > .icon {
   width: 26px;
   height: 26px;
   color: var(--pl-amber);
 }
 
-.immersive-dialog .lyrics-empty p {
+:is(.immersive-dialog, .room-lyrics) .lyrics-empty p {
   color: var(--pl-ink-2);
   font-size: 14px;
   line-height: 1.6;
 }
 
 /* Distance-based floating lyric hierarchy */
-.immersive-dialog .lyric-line {
+:is(.immersive-dialog, .room-lyrics) .lyric-line {
   position: relative;
   display: block;
   width: 100%;
@@ -873,41 +873,41 @@
     background-color 220ms ease;
 }
 
-.immersive-dialog .lyric-line[data-distance="1"] {
+:is(.immersive-dialog, .room-lyrics) .lyric-line[data-distance="1"] {
   opacity: 0.56;
   transform: scale(0.99);
 }
 
-.immersive-dialog .lyric-line[data-distance="2"] {
+:is(.immersive-dialog, .room-lyrics) .lyric-line[data-distance="2"] {
   opacity: 0.36;
   transform: scale(0.975);
 }
 
-.immersive-dialog .lyric-line[data-distance="far"] {
+:is(.immersive-dialog, .room-lyrics) .lyric-line[data-distance="far"] {
   opacity: 0.22;
   transform: scale(0.96);
   filter: blur(0.65px);
 }
 
-.immersive-dialog .lyrics-panel.is-browsing .lyric-line[data-distance="far"],
-.immersive-dialog .lyrics-panel.is-poster-mode .lyric-line[data-distance="far"],
-.immersive-dialog .lyric-line:hover {
+:is(.immersive-dialog, .room-lyrics) .lyrics-panel.is-browsing .lyric-line[data-distance="far"],
+:is(.immersive-dialog, .room-lyrics) .lyrics-panel.is-poster-mode .lyric-line[data-distance="far"],
+:is(.immersive-dialog, .room-lyrics) .lyric-line:hover {
   filter: blur(0);
 }
 
-.immersive-dialog .lyrics-panel.is-browsing .lyric-line:not([aria-current="true"]),
-.immersive-dialog .lyrics-panel.is-poster-mode .lyric-line:not([aria-current="true"]) {
+:is(.immersive-dialog, .room-lyrics) .lyrics-panel.is-browsing .lyric-line:not([aria-current="true"]),
+:is(.immersive-dialog, .room-lyrics) .lyrics-panel.is-poster-mode .lyric-line:not([aria-current="true"]) {
   opacity: 0.68;
 }
 
-.immersive-dialog .lyric-line:hover:not(:disabled, [aria-current="true"]) {
+:is(.immersive-dialog, .room-lyrics) .lyric-line:hover:not(:disabled, [aria-current="true"]) {
   opacity: 0.92;
   color: var(--pl-ink);
   background: rgba(235, 224, 206, 0.05);
 }
 
 /* Active line: warm amber illumination + subtle intra-line progress sweep */
-.immersive-dialog .lyric-line[aria-current="true"] {
+:is(.immersive-dialog, .room-lyrics) .lyric-line[aria-current="true"] {
   opacity: 1;
   filter: none;
   transform: scale(1.035);
@@ -916,7 +916,7 @@
   text-shadow: 0 0 26px rgba(217, 155, 82, 0.26);
 }
 
-.immersive-dialog .lyric-line[aria-current="true"]::before {
+:is(.immersive-dialog, .room-lyrics) .lyric-line[aria-current="true"]::before {
   content: '';
   position: absolute;
   left: 0;
@@ -929,7 +929,7 @@
   box-shadow: 0 0 12px rgba(217, 155, 82, 0.65);
 }
 
-.immersive-dialog .lyric-line[aria-current="true"] .lyric-line-text {
+:is(.immersive-dialog, .room-lyrics) .lyric-line[aria-current="true"] .lyric-line-text {
   background-image: linear-gradient(
     90deg,
     #f6d49b 0%,
@@ -968,11 +968,11 @@
 }
 
 /* Plain & poster-selectable lyrics */
-.immersive-dialog .lyric-plain {
+:is(.immersive-dialog, .room-lyrics) .lyric-plain {
   padding-block: 28px 64px;
 }
 
-.immersive-dialog .lyric-plain p {
+:is(.immersive-dialog, .room-lyrics) .lyric-plain p {
   padding-block: 6px;
   font-family: var(--font-title);
   font-size: clamp(16px, 1.6vw, 20px);
@@ -1014,7 +1014,7 @@
   color: var(--pl-ink-2);
 }
 
-.immersive-dialog .lyrics-follow {
+:is(.immersive-dialog, .room-lyrics) .lyrics-follow {
   position: absolute;
   z-index: 4;
   right: 12px;
@@ -1031,7 +1031,7 @@
   animation: popover-in 180ms var(--pl-spring) both;
 }
 
-.immersive-dialog .lyrics-file-message {
+:is(.immersive-dialog, .room-lyrics) .lyrics-file-message {
   padding: 6px 4px 0;
   color: var(--pl-ink-2);
   font-size: 12px;
@@ -1084,7 +1084,7 @@
     padding-top: 0;
   }
 
-  .immersive-dialog .lyric-line {
+  :is(.immersive-dialog, .room-lyrics) .lyric-line {
     font-size: clamp(17px, 4.6vw, 22px);
     padding: 8px 8px 8px 12px;
   }
@@ -1182,7 +1182,7 @@
   }
 
   .tonearm-assembly,
-  .immersive-dialog .lyric-line {
+  :is(.immersive-dialog, .room-lyrics) .lyric-line {
     transition: none !important;
   }
 }

@@ -35,6 +35,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     playPrevious,
     toggleShuffle,
     cycleRepeatMode,
+    setCueHandler, stop, pause, play, swapRecording,
   } = useAudioPlayer();
 
   const [favorites, setFavorites] = useState(getFavorites);
@@ -84,6 +85,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       playPrevious,
       toggleShuffle,
       cycleRepeatMode,
+      setCueHandler, stop, pause, play, swapRecording,
       favorites,
       toggleFavorite,
     }),
@@ -100,6 +102,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       playPrevious,
       toggleShuffle,
       cycleRepeatMode,
+      setCueHandler, stop, pause, play, swapRecording,
       favorites,
       toggleFavorite,
     ],
