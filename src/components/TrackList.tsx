@@ -9,10 +9,11 @@ interface TrackListProps {
   showAlbum?: boolean;
   showVersions?: boolean;
   onChoose?: () => void;
+  onPlay?: () => void;
   focusTrackId?: string;
 }
 
-export function TrackList({ tracks, showAlbum = false, showVersions = true, onChoose, focusTrackId }: TrackListProps) {
+export function TrackList({ tracks, showAlbum = false, showVersions = true, onChoose, onPlay, focusTrackId }: TrackListProps) {
   const { playerState, playTrack, togglePlay, favorites, toggleFavorite } = usePlayer();
   const linkedTrackButton = useRef<HTMLButtonElement>(null);
 
@@ -45,6 +46,7 @@ export function TrackList({ tracks, showAlbum = false, showVersions = true, onCh
                 if (active) togglePlay();
                 else playTrack(track, onChoose ? undefined : tracks);
                 onChoose?.();
+                onPlay?.();
               }}
               aria-label={`${playing ? '暂停' : '播放'} ${track.name}`}
             >
